@@ -5,6 +5,38 @@ app_description = "Wooden Door Manufacturing, Sales and Installation Management"
 app_email = "vimal137msd@gmail.com"
 app_license = "mit"
 
+
+doctype_js = {
+    "Sales Order": "public/js/sales_order.js",
+    "Quality Inspection": "public/js/quality_inspection.js",
+    "Job Card": "public/js/job_card.js"
+}
+
+doc_events = {
+    "Job Card":{
+        "before_submit": "timbercraft_doors.change_control.check_change_request"
+    },
+    
+    "Quality Inspection":{
+        "on_submit": "timbercraft_doors.quality_rework.create_rework_task"
+    }
+}
+fixtures = [
+    {
+        "dt": "Custom Field",
+        "filters": [
+            ["name", "in", [
+                "Task-custom_responsible_department",
+                "Task-custom_defect_parameter",
+                "Task-custom_rework_column",
+                "Task-custom_job_card",
+                "Task-custom_quality_inspection",
+                "Task-custom_rework_section"
+            ]]
+        ]
+    }
+]
+
 # Apps
 # ------------------
 

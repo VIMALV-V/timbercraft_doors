@@ -1,40 +1,45 @@
-### TimberCraft Doors
+# TimberCraft Doors
 
-Wooden Door Manufacturing, Sales and Installation Management
+I customized ERPNext to help our door manufacturing team handle customer changes, assign rework and make better use of leftover wood.
 
-### Installation
+## Customizations
 
-You can install this app using the [bench](https://github.com/frappe/bench) CLI:
+### C01 – Customer change requests
 
-```bash
-cd $PATH_TO_YOUR_BENCH
-bench get-app $URL_OF_THIS_REPO --branch main
-bench install-app timbercraft_doors
-```
+#### The problem
 
-### Contributing
+A customer may ask for a wider door after the wood has already been cut. The production team needs to know what work must be repeated before the door goes to packing.
 
-This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:
+#### How I implemented it
 
-```bash
-cd apps/timbercraft_doors
-pre-commit install
-```
+- I added Request Specification Change to the Sales Order. The user selects a linked Work Order and enters the current and requested specifications.
 
-Pre-commit is configured to use the following tools for checking and formatting your code:
+- The Door Change Request’s validate() method uses frappe.db.exists() to check completed Job Cards. A width change after cutting flags Rework Required. A finish change after sanding and finishing flags Refinishing Required.
 
-- ruff
-- eslint
-- prettier
-- pyupgrade
-### CI
+- The Job Card’s before_submit hook calls check_change_request() to block submission while a request is pending for that Work Order.
 
-This app can use GitHub Actions for CI. The following workflows are configured:
+### C02 – Automatic rework assignment
 
-- CI: Installs this app and runs unit tests on every push to `develop` branch.
-- Linters: Runs [Frappe Semgrep Rules](https://github.com/frappe/semgrep-rules) and [pip-audit](https://pypi.org/project/pip-audit/) on every pull request.
+#### The problem
+
+A door can fail several quality checks at once. A weak joint needs attention from Assembly, while a rough surface needs Finishing. Each team needs a clear record of what to fix.
+
+#### How I implemented it
+
+- I connected the Quality Inspection on_submit hook to create_rework_task(). For a rejected in-process door inspection linked to a Job Card, the function maps each failed check to its responsible department.
+
+- It uses frappe.db.get_value() to find an active employee’s linked user account, checks for an existing Task, then creates and assigns the new Task using assign_to.add(). The View Rework Tasks button opens the Tasks linked to that inspection.
 
 
-### License
+### C03 – Reusable wood offcut finder
 
-mit
+#### The problem
+
+Before cutting a fresh sheet, an operator needs to know whether a leftover piece is large enough and where to find it.
+
+#### How I implemented it
+
+- I added Find Reusable Material to saved draft Wood Cutting Job Cards. A frappe.ui.Dialog collects the material, length, width and thickness.
+
+- frappe.call() sends these values to the whitelisted find_offcuts() function. It uses frappe.get_list() to find available pieces that match the material and thickness and meet both size requirements. The result shows the piece with the least excess area and its warehouse.
+
